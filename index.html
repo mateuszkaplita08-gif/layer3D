@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="pl" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAYER3D — Kalkulator FDM & Projektowanie 3D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Three.js + Loaders + OrbitControls (CDN) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .tab-panel {
+            animation: fadeSlideIn 0.28s ease-out forwards;
+        }
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .dropzone-active {
+            border-color: #4f46e5 !important;
+            background-color: #eef2ff !important;
+        }
+        input[type="range"] {
+            accent-color: #4f46e5;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col selection:bg-indigo-600 selection:text-white">
+
+    <!-- ======================== GÓRNA NAWIGACJA (HEADER) ======================== -->
+    <header class="sticky top-0 z-40 w-full bg-white/85 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <button onclick="switchTab('kalkulator')" class="flex items-center gap-2.5 group text-left">
+                <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm group-hover:bg-indigo-600 transition-colors">
+                    <i data-lucide="layers" class="w-5 h-5"></i>
+                </div>
+                <div class="flex flex-col">
+                    <span class="font-bold tracking-tight text-slate-900 leading-none">LAYER3D</span>
+                    <span class="text-[10px] font-semibold tracking-widest uppercase text-indigo-600 mt-0.5">Studio FDM</span>
+                </div>
+            </button>
+
+            <nav class="hidden md:flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200/60">
+                <button data-tab="kalkulator" onclick="switchTab('kalkulator')" class="nav-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all bg-white text-slate-900 shadow-sm">
+                    Kalkulator 3D
+                </button>
+                <button data-tab="o-druku" onclick="switchTab('o-druku')" class="nav-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+                    O druku 3D
+                </button>
+                <button data-tab="materialy" onclick="switchTab('materialy')" class="nav-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+                    Materiały
+                </button>
+                <button data-tab="kontakt" onclick="switchTab('kontakt')" class="nav-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+                    Pomoc w projekcie / Kontakt
+                </button>
+            </nav>
+
+            <div class="hidden md:flex items-center">
+                <button onclick="switchTab('kontakt')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors shadow-sm">
+                    <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                    Prywatne zgłoszenie
+                </button>
+            </div>
+
+            <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div id="mobile-menu" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1">
+            <button data-tab="kalkulator" onclick="switchTab('kalkulator'); toggleMobileMenu();" class="nav-btn-mobile w-full text-left px-3 py-2 rounded-lg text-sm font-medium bg-indigo-50 text-indigo-700">Kalkulator 3D</button>
+            <button data-tab="o-druku" onclick="switchTab('o-druku'); toggleMobileMenu();" class="nav-btn-mobile w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50">O druku 3D</button>
+            <button data-tab="materialy" onclick="switchTab('materialy'); toggleMobileMenu();" class="nav-btn-mobile w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50">Materiały</button>
+            <button data-tab="kontakt" onclick="switchTab('kontakt'); toggleMobileMenu();" class="nav-btn-mobile w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50">Pomoc w projekcie / Kontakt</button>
+        </div>
+    </header>
+
+    <!-- ======================== GŁÓWNA ZAWARTOŚĆ (SPA) ======================== -->
+    <main class="flex-1">
+
+        <!-- ZAKŁADKA 1: KALKULATOR 3D -->
+        <section id="tab-kalkulator" class="tab-panel">
+            <div class="bg-white border-b border-slate-200/70">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+                    <div class="max-w-3xl">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-xs font-medium text-indigo-700 mb-4">
+                            <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
+                            Wyłącznie technologia FDM • Szybka wycena online
+                        </div>
+                        <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 leading-[1.15]">
+                            Wyceń swój model 3D <span class="text-slate-400">w kilka sekund.</span>
+                        </h1>
+                        <p class="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
+                            Przeciągnij plik <span class="font-medium text-slate-800">.stl</span> lub <span class="font-medium text-slate-800">.obj</span>, sprawdź go w interaktywnym podglądzie 3D i dobierz parametry druku z filamentów PLA, PETG, TPU lub ABS+.
+                        </p>
+                        <div class="mt-6 flex flex-wrap gap-3">
+                            <button onclick="document.getElementById('file-input').click()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors shadow-sm">
+                                <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                                Wgraj model
+                            </button>
+                            <button id="send-quote-btn" onclick="sendQuoteToContact()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-sm font-semibold transition-colors shadow-sm">
+                                <i data-lucide="send" class="w-4 h-4"></i>
+                                Wyślij model do wyceny końcowej
+                            </button>
+                        </div>
+                        <div id="quote-direct-status" class="mt-4 hidden rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-950 flex items-center justify-center gap-2 text-center shadow-sm"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+                    <div class="lg:col-span-7 flex flex-col gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                            <div id="dropzone" class="sm:col-span-8 relative border-2 border-dashed border-slate-300 rounded-2xl p-5 bg-white hover:border-indigo-400 transition-colors cursor-pointer flex items-center gap-4">
+                                <input type="file" id="file-input" accept=".stl,.obj" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 pointer-events-none">
+                                    <i data-lucide="file-box" class="w-5 h-5"></i>
+                                </div>
+                                <div class="pointer-events-none min-w-0">
+                                    <p class="text-sm font-semibold text-slate-900">
+                                        Przeciągnij plik <span class="text-indigo-600">.STL / .OBJ</span>
+                                    </p>
+                                    <p id="uploaded-file-name" class="text-xs text-slate-500 truncate mt-0.5">
+                                        lub kliknij, aby wybrać z dysku
+                                    </p>
+                                </div>
+                            </div>
+
+                            <button onclick="loadDemoModel()" class="sm:col-span-4 px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-700 text-xs font-medium flex flex-col items-center justify-center gap-1.5 transition-colors">
+                                <i data-lucide="box" class="w-4 h-4 text-slate-500"></i>
+                                <span>Wczytaj przykładową bryłę</span>
+                            </button>
+                        </div>
+
+                        <div class="relative w-full h-[380px] sm:h-[460px] rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 shadow-inner">
+                            <div id="viewer-3d" class="w-full h-full"></div>
+
+                            <div class="absolute top-3 left-3 flex flex-wrap gap-2 pointer-events-none">
+                                <span id="model-badge" class="px-2.5 py-1 rounded-lg bg-white/90 backdrop-blur text-[11px] font-medium text-slate-700 shadow-sm border border-slate-200/80 flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                                    Podgląd demonstracyjny
+                                </span>
+                                <span class="px-2.5 py-1 rounded-lg bg-slate-900/85 backdrop-blur text-[11px] font-medium text-white shadow-sm">
+                                    Stół: 250×250 mm (Kobra S1)
+                                </span>
+                            </div>
+
+                            <button type="button" onclick="resetCameraView()" class="absolute top-3 right-3 px-2.5 py-1.5 rounded-lg bg-white/90 hover:bg-white backdrop-blur text-[11px] font-semibold text-slate-700 shadow-sm border border-slate-200/80 flex items-center gap-1.5 transition-colors">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                Resetuj widok
+                            </button>
+
+                            <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                                <span class="px-2.5 py-1 rounded-lg bg-white/90 backdrop-blur text-[11px] font-medium text-slate-500 shadow-sm border border-slate-200/80">
+                                    Obracaj: LPM • Przybliżaj: Scroll • Przesuwaj: PPM
+                                </span>
+                                <span id="model-dimensions" class="px-2.5 py-1 rounded-lg bg-slate-900/90 text-white text-[11px] font-medium shadow-sm">
+                                    60.0 × 60.0 × 45.0 mm
+                                </span>
+                            </div>
+                        </div>
+
+                        <div id="geometry-warning" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 flex items-start gap-2.5">
+                            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                            <span id="geometry-warning-text">Uwaga na geometrię lub skalę modelu.</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                            <div class="rounded-xl bg-white border border-slate-200 p-3.5">
+                                <p class="text-[11px] font-semibold text-slate-900">Uchwyty i części (PETG)</p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Tolerancja ±0.2 mm • 4 ściany • 35% infill</p>
+                            </div>
+                            <div class="rounded-xl bg-white border border-slate-200 p-3.5">
+                                <p class="text-[11px] font-semibold text-slate-900">Prototypy i makiety (PLA)</p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Warstwa 0.12–0.20 mm • matowe wykończenie</p>
+                            </div>
+                            <div class="rounded-xl bg-white border border-slate-200 p-3.5">
+                                <p class="text-[11px] font-semibold text-slate-900">Uszczelki i amortyzacja (TPU)</p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">95A • odporność na drgania i uderzenia</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5 min-w-0">
+                        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                            <h2 class="text-base font-semibold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-600"></i>
+                                Parametry druku FDM
+                            </h2>
+                            <span class="text-[11px] font-medium text-slate-400">Wycena orientacyjna</span>
+                        </div>
+
+                        <div>
+                            <label for="calc-material" class="block text-xs font-semibold text-slate-700 mb-2">Materiał (Filament)</label>
+                            <select id="calc-material" onchange="recalculate()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors">
+                                <option value="PLA" data-price-kg="79" data-density="1.24" data-speed="1.0">PLA — 79 zł/kg (gęstość 1.24 g/cm³)</option>
+                                <option value="PETG" data-price-kg="89" data-density="1.27" data-speed="0.85">PETG — 89 zł/kg (gęstość 1.27 g/cm³)</option>
+                                <option value="ABS+" data-price-kg="99" data-density="1.04" data-speed="0.80">ABS+ — 99 zł/kg (gęstość 1.04 g/cm³)</option>
+                                <option value="TPU 95A" data-price-kg="129" data-density="1.21" data-speed="0.45">TPU 95A — 129 zł/kg (elastyczny, 1.21 g/cm³)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-2">
+                                Kolor filamentu: <span id="calc-color-label" class="font-normal text-slate-500">Grafitowy</span>
+                            </label>
+                            <div id="calc-color-swatches" class="flex flex-wrap gap-2.5"></div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-2">Wysokość warstwy (przepływ i detal)</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="layer-height" value="0.12" data-flow="14" onchange="recalculate()" class="peer sr-only">
+                                    <div class="text-center py-2.5 px-1 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all">
+                                        0.12 mm
+                                        <span class="block text-[10px] opacity-80 font-normal mt-0.5">Wysoka jakość</span>
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer relative">
+                                    <input type="radio" name="layer-height" value="0.20" data-flow="24" onchange="recalculate()" checked class="peer sr-only">
+                                    <span class="absolute -top-2 left-1/2 -translate-x-1/2 z-10 px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-semibold uppercase tracking-wide shadow-sm whitespace-nowrap">
+                                        Zalecane
+                                    </span>
+                                    <div class="text-center py-2.5 px-1 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all">
+                                        0.20 mm
+                                        <span class="block text-[10px] opacity-80 font-normal mt-0.5">Standard</span>
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="layer-height" value="0.28" data-flow="32" onchange="recalculate()" class="peer sr-only">
+                                    <div class="text-center py-2.5 px-1 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all">
+                                        0.28 mm
+                                        <span class="block text-[10px] opacity-80 font-normal mt-0.5">Szybki draft</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-2">Liczba ścianek zewnętrznych</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="wall-count" value="0.084" onchange="recalculate()" checked class="peer sr-only">
+                                    <div class="text-center py-2 px-1 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 peer-checked:bg-slate-900 peer-checked:text-white peer-checked:border-slate-900 transition-all">
+                                        2 ściany
+                                        <span class="block text-[10px] opacity-75 font-normal">~0.84 mm</span>
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="wall-count" value="0.126" onchange="recalculate()" class="peer sr-only">
+                                    <div class="text-center py-2 px-1 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 peer-checked:bg-slate-900 peer-checked:text-white peer-checked:border-slate-900 transition-all">
+                                        3 ściany
+                                        <span class="block text-[10px] opacity-75 font-normal">~1.26 mm</span>
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer relative">
+                                    <input type="radio" name="wall-count" value="0.168" onchange="recalculate()" class="peer sr-only">
+                                    <span class="absolute -top-2 left-1/2 -translate-x-1/2 z-10 px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-semibold uppercase tracking-wide shadow-sm whitespace-nowrap">
+                                        Zalecane
+                                    </span>
+                                    <div class="text-center py-2 px-1 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 peer-checked:bg-slate-900 peer-checked:text-white peer-checked:border-slate-900 transition-all">
+                                        4 ściany
+                                        <span class="block text-[10px] opacity-75 font-normal">~1.68 mm</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label for="calc-infill" class="text-xs font-semibold text-slate-700">Wypełnienie (Infill)</label>
+                                <span id="calc-infill-label" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">15%</span>
+                            </div>
+                            <div class="relative pt-3">
+                                <span id="infill-recommended-badge" class="hidden -top-1.5 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-semibold uppercase tracking-wide shadow-sm whitespace-nowrap pointer-events-none" style="left: 5.55%;">
+                                    Zalecane
+                                </span>
+                                <input id="calc-infill" type="range" min="10" max="100" step="5" value="15" oninput="recalculate()" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer">
+                            </div>
+                            <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                                <span>10% (Lekkie)</span>
+                                <span>50% (Wytrzymałe)</span>
+                                <span>100% (Pełne)</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label for="calc-scale" class="text-xs font-semibold text-slate-700">Skala modelu</label>
+                                    <span id="calc-scale-label" class="text-xs font-bold text-slate-800">100%</span>
+                                </div>
+                                <input id="calc-scale" type="range" min="50" max="200" step="5" value="100" oninput="applyScaleAndRecalc()" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer">
+                            </div>
+
+                            <div class="flex items-center gap-3">
+                                <div class="flex-1">
+                                    <label for="calc-qty" class="block text-xs font-semibold text-slate-700 mb-1.5">Ilość (szt.)</label>
+                                    <input id="calc-qty" type="number" min="1" max="100" value="1" oninput="recalculate()" class="w-full px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <div class="min-w-0">
+                                <label for="calc-shipping" class="block text-xs font-semibold text-slate-700 mb-1.5">Dostawa</label>
+                                <select id="calc-shipping" onchange="onShippingChange()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="inpost" data-cost="16.99" data-label="InPost Paczkomat 24/7">InPost Paczkomat — 16,99 zł</option>
+                                    <option value="dhl" data-cost="21.99" data-label="DHL Kurier">DHL Kurier — 21,99 zł</option>
+                                    <option value="pickup" data-cost="0" data-label="Odbiór osobisty">Odbiór osobisty — 0,00 zł</option>
+                                </select>
+                            </div>
+                            <div class="min-w-0">
+                                <label for="calc-payment" class="block text-xs font-semibold text-slate-700 mb-1.5">Rozliczenie prywatne</label>
+                                <select id="calc-payment" onchange="recalculate()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="blik">BLIK / przelew po slicingu</option>
+                                    <option value="link">Link płatniczy w wiadomości</option>
+                                    <option value="invoice">Faktura B2B (przelew)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="shipping-point-wrap">
+                            <label id="shipping-point-label" for="calc-shipping-point" class="block text-xs font-semibold text-slate-700 mb-1">Kod Paczkomatu InPost lub adres dostawy</label>
+                            <input id="calc-shipping-point" type="text" oninput="recalculate()" placeholder="np. RZE05M lub ul. Przykładowa 10, Rzeszów" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <div class="rounded-xl bg-slate-900 text-white p-5 space-y-4">
+                            <div class="grid grid-cols-3 gap-3 pb-3 border-b border-slate-800">
+                                <div>
+                                    <p class="text-[10px] text-slate-400 flex items-center gap-1">
+                                        <i data-lucide="clock" class="w-3 h-3"></i> Czas (1 szt.)
+                                    </p>
+                                    <p id="result-time" class="text-sm font-semibold mt-0.5">—</p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] text-slate-400 flex items-center gap-1">
+                                        <i data-lucide="weight" class="w-3 h-3"></i> Waga (1 szt.)
+                                    </p>
+                                    <p id="result-weight" class="text-sm font-semibold mt-0.5">—</p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] text-slate-400 flex items-center gap-1">
+                                        <i data-lucide="ruler" class="w-3 h-3"></i> Filament 1.75
+                                    </p>
+                                    <p id="result-length" class="text-sm font-semibold mt-0.5">—</p>
+                                </div>
+                            </div>
+
+                            <div class="space-y-1.5 text-xs text-slate-300 pb-3 border-b border-slate-800">
+                                <div class="flex justify-between gap-2">
+                                    <span id="bd-material-label">Materiał</span>
+                                    <span id="bd-material-cost" class="font-medium text-white shrink-0">0,00 zł</span>
+                                </div>
+                                <div class="flex justify-between gap-2">
+                                    <span>Czas pracy drukarki i prąd (9 zł/h)</span>
+                                    <span id="bd-machine-cost" class="font-medium text-white shrink-0">0,00 zł</span>
+                                </div>
+                                <div class="flex justify-between gap-2">
+                                    <span>Przygotowanie / slicing (jednorazowo)</span>
+                                    <span id="bd-setup-cost" class="font-medium text-white shrink-0">12,00 zł</span>
+                                </div>
+                                <div id="bd-discount-row" class="hidden flex justify-between gap-2 text-emerald-400">
+                                    <span id="bd-discount-label">Rabat ilościowy</span>
+                                    <span id="bd-discount-cost" class="font-medium shrink-0">-0,00 zł</span>
+                                </div>
+                                <div class="flex justify-between gap-2 text-slate-300">
+                                    <span id="bd-shipping-label">Dostawa (InPost Paczkomat)</span>
+                                    <span id="bd-shipping-cost" class="font-medium text-white shrink-0">16,99 zł</span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-end justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p id="result-total-label" class="text-xs text-slate-400">Łącznie za 1 szt. + dostawa</p>
+                                    <p id="result-price" class="text-3xl font-bold tracking-tight text-white">0,00 zł</p>
+                                    <p id="result-unit-price" class="text-[11px] text-indigo-300 mt-0.5 hidden">0,00 zł / szt.</p>
+                                </div>
+                                <span class="shrink-0 text-[11px] text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 px-2.5 py-1 rounded-lg">
+                                    Druk 24–48h
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4 text-xs text-slate-600 space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-semibold text-slate-900 flex items-center gap-1.5">
+                                    <i data-lucide="truck" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                    Dostawa i płatność prywatna
+                                </span>
+                                <span class="text-indigo-700 font-medium shrink-0">Odpowiedź do 24h</span>
+                            </div>
+                            <p class="leading-relaxed text-slate-600">
+                                Płatność odbywa się <strong>prywatnie poza stroną</strong> (BLIK, przelew, link lub faktura) dopiero po akceptacji slicingu. Wysyłka: InPost Paczkomat (16,99 zł), DHL Kurier (21,99 zł) lub odbiór osobisty.
+                            </p>
+                        </div>
+
+                        <label class="flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed cursor-pointer">
+                            <input id="calc-slicing-accept" type="checkbox" checked class="mt-0.5 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <span>Akceptuję, że podgląd jest orientacyjny, a ostateczna wycena może ulec zmianie po slicingu (podpory, raft, tolerancje).</span>
+                        </label>
+
+                        <button onclick="sendQuoteToContact()" class="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            Wyślij model do wyceny końcowej
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-12 rounded-2xl bg-gradient-to-br from-indigo-50 via-white to-slate-50 border border-indigo-100 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-sm">
+                    <div class="flex items-start gap-4 max-w-2xl">
+                        <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                            <i data-lucide="pen-tool" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">Nie masz gotowego pliku 3D?</h3>
+                            <p class="mt-1.5 text-sm text-slate-600 leading-relaxed">
+                                Pomożemy Ci stworzyć cały projekt od podstaw — wystarczy, że dokładnie opiszesz swój pomysł w prywatnym formularzu poniżej lub wyślesz nam szczegóły na maila.
+                            </p>
+                        </div>
+                    </div>
+                    <button onclick="switchTab('kontakt')" class="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-sm font-medium transition-colors shadow-sm">
+                        Przejdź do formularza
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ZAKŁADKA 2: O DRUKU 3D -->
+        <section id="tab-o-druku" class="tab-panel hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+                <div class="max-w-3xl mb-12">
+                    <span class="text-xs font-semibold uppercase tracking-widest text-indigo-600">Technologia FDM</span>
+                    <h1 class="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">Jak powstaje wydruk 3D warstwa po warstwie?</h1>
+                    <p class="mt-4 text-base text-slate-600 leading-relaxed">
+                        FDM (Fused Deposition Modeling) to najpopularniejsza i najbardziej uniwersalna technologia druku 3D. Polega na precyzyjnym nakładaniu roztopionego filamentu przez dyszę poruszającą się w trzech osiach — aż do zbudowania gotowego, wytrzymałego obiektu.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm mb-4">01</div>
+                        <h3 class="text-base font-semibold text-slate-900 mb-2">Model cyfrowy (CAD / STL)</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">Każdy projekt zaczyna się jako plik 3D. Jeśli go nie masz, możemy go dla Ciebie zaprojektować na podstawie szkicu lub dokładnych wymiarów.</p>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm mb-4">02</div>
+                        <h3 class="text-base font-semibold text-slate-900 mb-2">Cięcie na warstwy (Slicing)</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">Specjalne oprogramowanie dzieli bryłę na setki cienkich warstw (np. 0.12 mm lub 0.20 mm) oraz dobiera gęstość wypełnienia wewnętrznego.</p>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm mb-4">03</div>
+                        <h3 class="text-base font-semibold text-slate-900 mb-2">Druk i kontrola</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">Drukarka wytwarza element na podgrzewanym stole roboczym. Gotowy wydruk jest czysty, trwały i nie wymaga utwardzania chemicznego.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ZAKŁADKA 3: MATERIAŁY -->
+        <section id="tab-materialy" class="tab-panel hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+                <div class="max-w-3xl mb-12">
+                    <span class="text-xs font-semibold uppercase tracking-widest text-indigo-600">Przewodnik po filamentach</span>
+                    <h1 class="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">Porównanie materiałów FDM</h1>
+                    <p class="mt-4 text-base text-slate-600 leading-relaxed">
+                        Każdy filament ma inne właściwości. Sprawdź, który materiał najlepiej sprawdzi się w Twoim projekcie.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xl font-bold text-slate-900">PLA</span>
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-medium border border-emerald-200">Najpopularniejszy</span>
+                        </div>
+                        <p class="text-sm text-slate-600 mb-5 flex-1">Sztywny, precyzyjny i biodegradowalny filament o świetnym odwzorowaniu detali i matowym wykończeniu.</p>
+                        <div class="grid grid-cols-2 gap-3 text-xs border-t border-slate-100 pt-4">
+                            <div><span class="text-slate-400 block">Odporność temp.</span><strong class="text-slate-800">do ok. 55°C</strong></div>
+                            <div><span class="text-slate-400 block">Zastosowanie</span><strong class="text-slate-800">Figurki, organizery, prototypy</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xl font-bold text-slate-900">PETG</span>
+                            <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-medium border border-indigo-200">Uniwersalny</span>
+                        </div>
+                        <p class="text-sm text-slate-600 mb-5 flex-1">Łączy łatwość druku z dużą wytrzymałością mechaniczną oraz odpornością na wilgoć i chemię domową.</p>
+                        <div class="grid grid-cols-2 gap-3 text-xs border-t border-slate-100 pt-4">
+                            <div><span class="text-slate-400 block">Odporność temp.</span><strong class="text-slate-800">do ok. 75–80°C</strong></div>
+                            <div><span class="text-slate-400 block">Zastosowanie</span><strong class="text-slate-800">Uchwyty, obudowy, zewnątrz</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xl font-bold text-slate-900">ABS+</span>
+                            <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-medium border border-amber-200">Techniczny</span>
+                        </div>
+                        <p class="text-sm text-slate-600 mb-5 flex-1">Wytrzymałe tworzywo odporne na uderzenia i wyższe temperatury, świetne do wymagających zastosowań.</p>
+                        <div class="grid grid-cols-2 gap-3 text-xs border-t border-slate-100 pt-4">
+                            <div><span class="text-slate-400 block">Odporność temp.</span><strong class="text-slate-800">do ok. 95–100°C</strong></div>
+                            <div><span class="text-slate-400 block">Zastosowanie</span><strong class="text-slate-800">Części aut, elektronika</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xl font-bold text-slate-900">TPU</span>
+                            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-medium border border-slate-200">Elastyczny</span>
+                        </div>
+                        <p class="text-sm text-slate-600 mb-5 flex-1">Gumopodobny filament odporny na ścieranie, rozciąganie i wibracje.</p>
+                        <div class="grid grid-cols-2 gap-3 text-xs border-t border-slate-100 pt-4">
+                            <div><span class="text-slate-400 block">Odporność temp.</span><strong class="text-slate-800">do ok. 80°C</strong></div>
+                            <div><span class="text-slate-400 block">Zastosowanie</span><strong class="text-slate-800">Uszczelki, odbojniki, etui</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ZAKŁADKA 4: POMOC W PROJEKCIE / KONTAKT -->
+        <section id="tab-kontakt" class="tab-panel hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+
+                    <div class="lg:col-span-5 space-y-6">
+                        <div>
+                            <span id="contact-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-indigo-600">
+                                <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+                                Poufny kontakt 1-na-1
+                            </span>
+                            <h1 id="contact-heading" class="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 leading-tight">
+                                Pomożemy Ci stworzyć cały projekt 3D.
+                            </h1>
+                            <p id="contact-lead" class="mt-4 text-sm sm:text-base text-slate-600 leading-relaxed">
+                                Od prostego szkicu na kartce czy pomysłu w głowie po gotowy wydruk FDM. Abyśmy mogli szybko i dokładnie przygotować wycenę, opisz swój projekt jak najdokładniej.
+                            </p>
+                        </div>
+
+                        <div id="quote-summary-card" class="hidden bg-indigo-50/80 border border-indigo-200 rounded-2xl p-5 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-xs font-semibold uppercase tracking-wider text-indigo-900 flex items-center gap-1.5">
+                                    <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+                                    Dane z kalkulatora
+                                </h3>
+                                <button type="button" onclick="switchToDesignMode()" class="text-[11px] font-medium text-indigo-700 hover:underline">
+                                    Zmień na projekt od zera
+                                </button>
+                            </div>
+                            <div id="quote-summary-body" class="text-xs text-slate-700 space-y-1"></div>
+                        </div>
+
+                        <div class="bg-slate-900 text-white rounded-2xl p-5">
+                            <p class="text-xs text-slate-400 mb-2">Bezpośredni e-mail</p>
+                            <div class="flex items-center justify-between gap-3 bg-slate-800/80 border border-slate-700 rounded-xl px-4 py-2.5">
+                                <span id="contact-email" class="text-sm font-medium text-white truncate">mateusz.kaplita08@gmail.com</span>
+                                <button onclick="copyEmail()" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium transition-colors">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    Kopiuj
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+                        <div class="flex flex-wrap items-center gap-2 mb-5 pb-4 border-b border-slate-100">
+                            <button type="button" id="mode-btn-quote" onclick="setContactMode('quote')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition-colors">
+                                Wycena modelu z kalkulatora
+                            </button>
+                            <button type="button" id="mode-btn-design" onclick="setContactMode('design')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">
+                                Projekt 3D od zera
+                            </button>
+                        </div>
+
+                        <form id="private-contact-form" onsubmit="submitPrivateForm(event)" class="space-y-5">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="form-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Imię lub nick *</label>
+                                    <input id="form-name" type="text" required placeholder="np. Michał" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-colors">
+                                </div>
+                                <div>
+                                    <label for="form-email" class="block text-xs font-semibold text-slate-700 mb-1.5">E-mail zwrotny *</label>
+                                    <input id="form-email" type="email" required placeholder="twoj@email.pl" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-colors">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="form-subject" class="block text-xs font-semibold text-slate-700 mb-1.5">Temat projektu *</label>
+                                <input id="form-subject" type="text" required placeholder="np. Zaprojektowanie i druk uchwytu pod biurko" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-colors">
+                            </div>
+
+                            <div>
+                                <label for="form-details" class="block text-xs font-semibold text-slate-700 mb-1.5">Dokładny opis wymagań *</label>
+                                <textarea id="form-details" rows="5" required placeholder="Podaj wymiary, zastosowanie, oczekiwane obciążenia, preferowany materiał oraz wszelkie ważne szczegóły..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-colors resize-y"></textarea>
+                            </div>
+
+                            <div>
+                                <label for="form-file" class="block text-xs font-semibold text-slate-700 mb-1.5">Załącznik poglądowy / szkic / plik 3D (opcjonalnie)</label>
+                                <input id="form-file" type="file" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer border border-slate-200 rounded-xl p-1.5 bg-slate-50">
+                                <p class="mt-1 text-[11px] text-slate-400">Darmowy plan Web3Forms może nie dołączać plików .STL/.OBJ do maila — jeśli tak się stanie, treść zgłoszenia i tak dotrze, a plik można dosłać w odpowiedzi lub przez WeTransfer/Dysk.</p>
+                            </div>
+
+                            <div class="flex items-start gap-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                                <i data-lucide="lock" class="w-4 h-4 text-emerald-600 mt-0.5 shrink-0"></i>
+                                <p class="text-xs text-slate-600 leading-relaxed">
+                                    <strong>Twoja wiadomość trafia bezpośrednio i wyłącznie do nas</strong> — jest w pełni prywatna i niewidoczna dla innych użytkowników strony.
+                                </p>
+                            </div>
+
+                            <label class="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
+                                <input id="form-rodo" type="checkbox" required class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                <span>Wyrażam zgodę na przetwarzanie moich danych kontaktowych oraz przesłanych materiałów (RODO) wyłącznie w celu przygotowania wyceny i obsługi zgłoszenia LAYER3D.</span>
+                            </label>
+
+                            <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm">
+                                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                                Wyślij prywatne zgłoszenie
+                            </button>
+                        </form>
+
+                        <div id="form-success" class="hidden text-center py-8 space-y-4">
+                            <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                                <i data-lucide="check" class="w-7 h-7"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-900">Zgłoszenie zostało wysłane</h3>
+                            <p id="form-success-desc" class="text-sm text-slate-600 max-w-md mx-auto">
+                                Dziękujemy! Twoja wiadomość została przekazana do naszego zespołu.
+                            </p>
+                            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-mono text-slate-700">
+                                Numer zgłoszenia: <strong id="ticket-number" class="text-indigo-700">L3D-0000</strong>
+                            </div>
+                            <div class="pt-3">
+                                <button onclick="resetPrivateForm()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+                                    Wyślij kolejne zgłoszenie
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mt-8 pt-6 border-t border-slate-100">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="text-xs text-slate-500">Testowo w tej przeglądarce:</span>
+                                <button type="button" onclick="toggleLocalInbox()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">
+                                    Pokaż zapisane zgłoszenia (<span id="local-inbox-count">0</span>)
+                                </button>
+                            </div>
+                            <div id="local-inbox-panel" class="hidden mt-3 space-y-2.5"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="border-t border-slate-200 bg-white mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-2 text-xs text-slate-500">
+                <span class="font-semibold text-slate-800">LAYER3D</span>
+                <span>•</span>
+                <span>Specjalizacja wyłącznie w technologii druku 3D FDM • Dane w przeglądarce: localStorage (bez reklamowych cookies)</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-5 text-xs font-medium text-slate-500">
+                <button onclick="switchTab('kalkulator')" class="hover:text-indigo-600 transition-colors">Kalkulator 3D</button>
+                <button onclick="switchTab('o-druku')" class="hover:text-indigo-600 transition-colors">O druku 3D</button>
+                <button onclick="switchTab('materialy')" class="hover:text-indigo-600 transition-colors">Materiały</button>
+                <button onclick="switchTab('kontakt')" class="hover:text-indigo-600 transition-colors">Kontakt</button>
+            </div>
+        </div>
+    </footer>
+
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-message">Powiadomienie</span>
+    </div>
+
+    <script>
+        // ======================== KONFIGURACJA WYSYŁKI (WEB3FORMS) ========================
+        const WEB3FORMS_ACCESS_KEY = '02ee8195-c4ec-4a68-a512-056ab209c654';
+        const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
+        const RECIPIENT_EMAIL = 'mateusz.kaplita08@gmail.com';
+
+        function hasValidWeb3FormsKey() {
+            return typeof WEB3FORMS_ACCESS_KEY === 'string'
+                && WEB3FORMS_ACCESS_KEY.trim().length > 10
+                && !WEB3FORMS_ACCESS_KEY.includes('WKLEJ_TUTAJ');
+        }
+
+        // ======================== PALETA KOLORÓW I STAN MODELU 3D ========================
+        const FILAMENT_COLORS = [
+            { name: 'Grafitowy', hex: '#334155' },
+            { name: 'Czarny mat', hex: '#0f172a' },
+            { name: 'Biały', hex: '#f8fafc' },
+            { name: 'Marmurowy', hex: '#e5e7eb', marble: true },
+            { name: 'Indygo', hex: '#4f46e5' },
+            { name: 'Czerwony', hex: '#dc2626' },
+            { name: 'Zielony', hex: '#16a34a' },
+            { name: 'Pomarańczowy', hex: '#ea580c' },
+            { name: 'Żółty', hex: '#eab308' }
+        ];
+
+        let selectedColor = FILAMENT_COLORS[0];
+        let baseSizeMm = { x: 60, y: 45, z: 60 };
+        let baseVolumeCm3 = 28.0;
+        let baseSurfaceAreaCm2 = 95.0;
+        let currentUploadedName = '';
+        let lastQuoteSnapshot = null;
+        let contactMode = 'design';
+
+        function formatPLN(value) {
+            const num = Number.isFinite(value) ? value : 0;
+            return `${num.toFixed(2).replace('.', ',')} zł`;
+        }
+
+        async function postWeb3FormsJson({ subject, name, replyEmail, message, ticketCode, modeLabel }) {
+            const payload = {
+                access_key: WEB3FORMS_ACCESS_KEY.trim(),
+                subject: `[${ticketCode}] ${subject}`,
+                from_name: 'LAYER3D Studio FDM',
+                name: name || 'Klient',
+                email: RECIPIENT_EMAIL,
+                replyto: replyEmail || RECIPIENT_EMAIL,
+                ticket_id: ticketCode,
+                request_type: modeLabel,
+                message
+            };
+
+            const response = await fetch(WEB3FORMS_ENDPOINT, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json().catch(() => ({}));
+            if (response.ok && data.success) {
+                return { ok: true };
+            }
+            return { ok: false, reason: 'api_error', message: data.message || `HTTP ${response.status}` };
+        }
+
+        async function sendViaWeb3Forms({ subject, name, replyEmail, message, ticketCode, modeLabel, attachmentFile }) {
+            if (!hasValidWeb3FormsKey()) {
+                return { ok: false, reason: 'missing_key', message: 'Brak skonfigurowanego access_key Web3Forms.' };
+            }
+
+            const MAX_ATTACHMENT_MB = 15;
+            if (attachmentFile && attachmentFile.size > MAX_ATTACHMENT_MB * 1024 * 1024) {
+                const fallback = await postWeb3FormsJson({
+                    subject,
+                    name,
+                    replyEmail,
+                    message: `${message}\n\n[Uwaga: plik "${attachmentFile.name}" przekracza limit ${MAX_ATTACHMENT_MB} MB i nie został wysłany w załączniku.]`,
+                    ticketCode,
+                    modeLabel
+                });
+                return {
+                    ok: fallback.ok,
+                    attachmentSent: false,
+                    reason: fallback.ok ? 'attachment_too_large' : fallback.reason,
+                    message: fallback.message || `Plik jest za duży (limit to ${MAX_ATTACHMENT_MB} MB).`
+                };
+            }
+
+            if (attachmentFile) {
+                const formData = new FormData();
+                formData.append('access_key', WEB3FORMS_ACCESS_KEY.trim());
+                formData.append('subject', `[${ticketCode}] ${subject}`);
+                formData.append('from_name', 'LAYER3D Studio FDM');
+                formData.append('name', name || 'Klient');
+                formData.append('email', RECIPIENT_EMAIL);
+                formData.append('replyto', replyEmail || RECIPIENT_EMAIL);
+                formData.append('ticket_id', ticketCode);
+                formData.append('request_type', modeLabel);
+                formData.append('message', message);
+                formData.append('attachment', attachmentFile, attachmentFile.name);
+
+                const response = await fetch(WEB3FORMS_ENDPOINT, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json' },
+                    body: formData
+                });
+
+                const data = await response.json().catch(() => ({}));
+                if (response.ok && data.success) {
+                    return { ok: true, attachmentSent: true };
+                }
+
+                const fallback = await postWeb3FormsJson({
+                    subject,
+                    name,
+                    replyEmail,
+                    message: `${message}\n\n[Uwaga: załącznik "${attachmentFile.name}" nie został przyjęty przez Web3Forms (${data.message || response.status}). Poproś klienta o dosłanie pliku lub linku.]`,
+                    ticketCode,
+                    modeLabel
+                });
+
+                return {
+                    ok: fallback.ok,
+                    attachmentSent: false,
+                    reason: fallback.ok ? 'attachment_rejected' : 'api_error',
+                    message: data.message || fallback.message || `HTTP ${response.status}`
+                };
+            }
+
+            const res = await postWeb3FormsJson({ subject, name, replyEmail, message, ticketCode, modeLabel });
+            return { ...res, attachmentSent: false };
+        }
+
+        function computeMeshMetrics(object3D) {
+            let totalVolumeMm3 = 0;
+            let totalAreaMm2 = 0;
+
+            const v0 = new THREE.Vector3();
+            const v1 = new THREE.Vector3();
+            const v2 = new THREE.Vector3();
+            const cross = new THREE.Vector3();
+            const edge1 = new THREE.Vector3();
+            const edge2 = new THREE.Vector3();
+
+            object3D.updateMatrixWorld(true);
+
+            object3D.traverse(child => {
+                if (!child.isMesh || !child.geometry) return;
+                const geom = child.geometry;
+                const pos = geom.attributes.position;
+                if (!pos) return;
+
+                const index = geom.index;
+                const matWorld = child.matrixWorld;
+
+                if (index) {
+                    const count = index.count;
+                    for (let i = 0; i < count; i += 3) {
+                        v0.fromBufferAttribute(pos, index.getX(i)).applyMatrix4(matWorld);
+                        v1.fromBufferAttribute(pos, index.getX(i + 1)).applyMatrix4(matWorld);
+                        v2.fromBufferAttribute(pos, index.getX(i + 2)).applyMatrix4(matWorld);
+
+                        cross.crossVectors(v1, v2);
+                        totalVolumeMm3 += v0.dot(cross) / 6.0;
+
+                        edge1.subVectors(v1, v0);
+                        edge2.subVectors(v2, v0);
+                        totalAreaMm2 += 0.5 * edge1.cross(edge2).length();
+                    }
+                } else {
+                    const count = pos.count;
+                    for (let i = 0; i < count; i += 3) {
+                        v0.fromBufferAttribute(pos, i).applyMatrix4(matWorld);
+                        v1.fromBufferAttribute(pos, i + 1).applyMatrix4(matWorld);
+                        v2.fromBufferAttribute(pos, i + 2).applyMatrix4(matWorld);
+
+                        cross.crossVectors(v1, v2);
+                        totalVolumeMm3 += v0.dot(cross) / 6.0;
+
+                        edge1.subVectors(v1, v0);
+                        edge2.subVectors(v2, v0);
+                        totalAreaMm2 += 0.5 * edge1.cross(edge2).length();
+                    }
+                }
+            });
+
+            return {
+                volumeCm3: Math.abs(totalVolumeMm3) / 1000.0,
+                surfaceAreaCm2: totalAreaMm2 / 100.0
+            };
+        }
+
+        function checkGeometryWarnings() {
+            const warnBox = document.getElementById('geometry-warning');
+            const warnText = document.getElementById('geometry-warning-text');
+            if (!warnBox || !warnText) return;
+
+            const scaleFactor = parseInt(document.getElementById('calc-scale').value, 10) / 100;
+            const dimX = baseSizeMm.x * scaleFactor;
+            const dimZ = baseSizeMm.z * scaleFactor;
+            const dimY = baseSizeMm.y * scaleFactor;
+            const maxDim = Math.max(dimX, dimZ, dimY);
+            const messages = [];
+
+            if (currentUploadedName && maxDim < 12) {
+                messages.push('Model wygląda na bardzo mały (< 12 mm) — sprawdź, czy plik nie był zapisany w calach zamiast w milimetrach.');
+            }
+            if (dimX > 250 || dimZ > 250 || dimY > 250) {
+                messages.push(`Model przekracza pole robocze Anycubic Kobra S1 (250×250×250 mm) — wymagane skalowanie lub podział na części.`);
+            }
+            if (currentUploadedName && baseVolumeCm3 < 0.8) {
+                messages.push('Bardzo mała objętość siatki — sprawdź, czy model jest zamknięty (manifold) i ma odpowiednią grubość ścianek.');
+            }
+
+            if (messages.length > 0) {
+                warnBox.classList.remove('hidden');
+                warnText.textContent = messages.join(' ');
+            } else {
+                warnBox.classList.add('hidden');
+            }
+        }
+
+        function resetCameraView() {
+            if (!currentMesh || !camera || !controls) return;
+            const scaleFactor = parseInt(document.getElementById('calc-scale').value, 10) / 100;
+            const sizeY = baseSizeMm.y * scaleFactor;
+            const maxDim = Math.max(baseSizeMm.x, baseSizeMm.y, baseSizeMm.z) * scaleFactor || 50;
+            const dist = maxDim * 2.15;
+            camera.position.set(dist, dist * 0.8, dist);
+            controls.target.set(0, sizeY / 2, 0);
+            controls.update();
+            showToast('Zresetowano widok 3D');
+        }
+
+        function applyScaleAndRecalc() {
+            const scalePct = parseInt(document.getElementById('calc-scale').value, 10);
+            document.getElementById('calc-scale-label').textContent = scalePct + '%';
+            const s = scalePct / 100;
+
+            if (currentMesh) {
+                currentMesh.scale.set(s, s, s);
+                document.getElementById('model-dimensions').textContent =
+                    `${(baseSizeMm.x * s).toFixed(1)} × ${(baseSizeMm.z * s).toFixed(1)} × ${(baseSizeMm.y * s).toFixed(1)} mm`;
+            }
+            recalculate();
+        }
+
+        function recalculate() {
+            const matSelect = document.getElementById('calc-material');
+            const selectedMat = matSelect.options[matSelect.selectedIndex];
+            const filamentPricePerKg = parseFloat(selectedMat.dataset.priceKg);
+            const density = parseFloat(selectedMat.dataset.density);
+            const speedFactor = parseFloat(selectedMat.dataset.speed);
+
+            const layerRadio = document.querySelector('input[name="layer-height"]:checked');
+            const baseFlowCm3PerHour = parseFloat(layerRadio.dataset.flow);
+
+            const wallThicknessCm = parseFloat(document.querySelector('input[name="wall-count"]:checked').value);
+
+            const infillPercent = parseInt(document.getElementById('calc-infill').value, 10);
+            document.getElementById('calc-infill-label').textContent = infillPercent + '%';
+
+            const recommendedInfillByMat = {
+                'PLA': 15,
+                'PETG': 35,
+                'ABS+': 40,
+                'TPU 95A': 25
+            };
+            const recInfill = recommendedInfillByMat[matSelect.value] ?? 20;
+            const recBadge = document.getElementById('infill-recommended-badge');
+            if (recBadge) {
+                const pctPos = ((recInfill - 10) / (100 - 10)) * 100;
+                recBadge.style.left = `${pctPos}%`;
+                recBadge.textContent = `Zalecane ${recInfill}%`;
+                recBadge.classList.remove('hidden');
+            }
+
+            const scaleFactor = parseInt(document.getElementById('calc-scale').value, 10) / 100;
+
+            const qtyInput = document.getElementById('calc-qty');
+            let qty = parseInt(qtyInput.value, 10);
+            if (isNaN(qty) || qty < 1) qty = 1;
+            if (qty > 100) qty = 100;
+
+            const totalVolumeCm3 = baseVolumeCm3 * Math.pow(scaleFactor, 3);
+            const surfaceAreaCm2 = baseSurfaceAreaCm2 * Math.pow(scaleFactor, 2);
+
+            const wallsCount = wallThicknessCm >= 0.16 ? 4 : (wallThicknessCm >= 0.12 ? 3 : 2);
+            const effectiveWallCm = Math.max(0.08, wallThicknessCm * 1.4);
+            const wallCapRatio = wallsCount === 4 ? 0.86 : (wallsCount === 3 ? 0.79 : 0.72);
+            const shellVolumeCm3 = Math.min(totalVolumeCm3 * wallCapRatio, surfaceAreaCm2 * effectiveWallCm);
+            const interiorVolumeCm3 = Math.max(0, totalVolumeCm3 - shellVolumeCm3);
+
+            const infillRatio = Math.min(1, Math.max(0, infillPercent / 100));
+            const infillVolumeCm3 = interiorVolumeCm3 * (0.12 + 0.88 * infillRatio);
+
+            const overheadVolume = 0.8 + (wallsCount - 2) * 1.4;
+            const printedVolumePerUnitCm3 = shellVolumeCm3 + infillVolumeCm3 + overheadVolume;
+
+            const weightPerUnitG = printedVolumePerUnitCm3 * density;
+            const filamentLengthM = printedVolumePerUnitCm3 / 2.405;
+
+            const effectiveFlow = baseFlowCm3PerHour * speedFactor;
+            const printTimeHours = (printedVolumePerUnitCm3 / effectiveFlow) + (8 / 60);
+
+            const totalMinutes = Math.max(10, Math.round(printTimeHours * 60));
+            const hours = Math.floor(totalMinutes / 60);
+            const mins = totalMinutes % 60;
+            const timeText = hours > 0 ? `${hours} godz. ${mins} min` : `${mins} min`;
+
+            const materialCostAll = (weightPerUnitG / 1000) * filamentPricePerKg * qty;
+            const machineCostAll = printTimeHours * 9.00 * qty;
+            const setupCost = 12.00;
+
+            const subtotal = materialCostAll + machineCostAll + setupCost;
+
+            let discountRate = 0;
+            if (qty >= 25) discountRate = 0.15;
+            else if (qty >= 10) discountRate = 0.10;
+            else if (qty >= 5) discountRate = 0.05;
+
+            const discountAmount = subtotal * discountRate;
+
+            const shipSelect = document.getElementById('calc-shipping');
+            const shipOpt = shipSelect ? shipSelect.options[shipSelect.selectedIndex] : null;
+            const shippingCost = shipOpt ? parseFloat(shipOpt.dataset.cost || '0') : 0;
+            const shippingLabel = shipOpt ? (shipOpt.dataset.label || shipOpt.text) : 'Dostawa';
+            const shippingPoint = (document.getElementById('calc-shipping-point')?.value || '').trim();
+
+            const paySelect = document.getElementById('calc-payment');
+            const paymentLabel = paySelect ? paySelect.options[paySelect.selectedIndex].text : 'BLIK / przelew';
+
+            const finalTotal = subtotal - discountAmount + shippingCost;
+            const unitPrice = (subtotal - discountAmount) / qty;
+
+            document.getElementById('result-time').textContent = timeText;
+            document.getElementById('result-weight').textContent = `${weightPerUnitG.toFixed(1).replace('.', ',')} g`;
+            document.getElementById('result-length').textContent = `${filamentLengthM.toFixed(1).replace('.', ',')} m`;
+
+            document.getElementById('bd-material-label').textContent =
+                `Materiał (${(weightPerUnitG * qty).toFixed(0)} g × ${filamentPricePerKg} zł/kg)`;
+            document.getElementById('bd-material-cost').textContent = formatPLN(materialCostAll);
+            document.getElementById('bd-machine-cost').textContent = formatPLN(machineCostAll);
+            document.getElementById('bd-setup-cost').textContent = formatPLN(setupCost);
+
+            const discountRow = document.getElementById('bd-discount-row');
+            if (discountRate > 0) {
+                discountRow.classList.remove('hidden');
+                document.getElementById('bd-discount-label').textContent = `Rabat ilościowy (-${Math.round(discountRate * 100)}%)`;
+                document.getElementById('bd-discount-cost').textContent = `-${formatPLN(discountAmount)}`;
+            } else {
+                discountRow.classList.add('hidden');
+            }
+
+            const shipLabelEl = document.getElementById('bd-shipping-label');
+            const shipCostEl = document.getElementById('bd-shipping-cost');
+            if (shipLabelEl) shipLabelEl.textContent = `Dostawa (${shippingLabel})`;
+            if (shipCostEl) shipCostEl.textContent = formatPLN(shippingCost);
+
+            document.getElementById('result-total-label').textContent = `Łącznie za ${qty} szt. + dostawa`;
+            document.getElementById('result-price').textContent = formatPLN(finalTotal);
+
+            const unitPriceEl = document.getElementById('result-unit-price');
+            if (qty > 1) {
+                unitPriceEl.classList.remove('hidden');
+                unitPriceEl.textContent = `${formatPLN(unitPrice)} / szt. (bez dostawy)`;
+            } else {
+                unitPriceEl.classList.add('hidden');
+            }
+
+            const wallRadio = document.querySelector('input[name="wall-count"]:checked');
+            const wallLabel = wallRadio ? wallRadio.parentElement.querySelector('div').firstChild.textContent.trim() : '2 ściany';
+            const slicingAccepted = Boolean(document.getElementById('calc-slicing-accept')?.checked);
+
+            lastQuoteSnapshot = {
+                fileName: currentUploadedName || 'Model demonstracyjny (TorusKnot)',
+                dimensions: `${(baseSizeMm.x * scaleFactor).toFixed(1)} × ${(baseSizeMm.z * scaleFactor).toFixed(1)} × ${(baseSizeMm.y * scaleFactor).toFixed(1)} mm`,
+                material: matSelect.value,
+                color: selectedColor.name,
+                layerHeight: `${layerRadio.value} mm`,
+                walls: wallLabel,
+                infill: `${infillPercent}%`,
+                scale: `${Math.round(scaleFactor * 100)}%`,
+                qty,
+                shipping: shippingLabel,
+                shippingCost: formatPLN(shippingCost),
+                shippingPoint,
+                payment: paymentLabel,
+                weight: `${weightPerUnitG.toFixed(1).replace('.', ',')} g`,
+                time: timeText,
+                totalPrice: formatPLN(finalTotal),
+                slicingAccepted
+            };
+
+            checkGeometryWarnings();
+        }
+
+        function onShippingChange() {
+            const shipVal = document.getElementById('calc-shipping')?.value;
+            const wrap = document.getElementById('shipping-point-wrap');
+            const label = document.getElementById('shipping-point-label');
+            const input = document.getElementById('calc-shipping-point');
+            if (!wrap || !label || !input) return recalculate();
+
+            if (shipVal === 'pickup') {
+                wrap.classList.add('hidden');
+            } else if (shipVal === 'dhl') {
+                wrap.classList.remove('hidden');
+                label.textContent = 'Adres dostawy DHL Kurier';
+                input.placeholder = 'np. ul. Przykładowa 10/4, 35-001 Rzeszów';
+            } else {
+                wrap.classList.remove('hidden');
+                label.textContent = 'Kod Paczkomatu InPost';
+                input.placeholder = 'np. RZE05M, ul. ...';
+            }
+            recalculate();
+        }
+
+        function setContactMode(mode, prefillQuote = false) {
+            contactMode = mode === 'quote' ? 'quote' : 'design';
+
+            const btnQuote = document.getElementById('mode-btn-quote');
+            const btnDesign = document.getElementById('mode-btn-design');
+            const badge = document.getElementById('contact-badge');
+            const heading = document.getElementById('contact-heading');
+            const lead = document.getElementById('contact-lead');
+            const summaryCard = document.getElementById('quote-summary-card');
+            const summaryBody = document.getElementById('quote-summary-body');
+
+            if (btnQuote && btnDesign) {
+                btnQuote.className = contactMode === 'quote'
+                    ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition-colors'
+                    : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors';
+                btnDesign.className = contactMode === 'design'
+                    ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition-colors'
+                    : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors';
+            }
+
+            if (contactMode === 'quote') {
+                if (badge) badge.innerHTML = '<i data-lucide="calculator" class="w-3.5 h-3.5"></i> Wycena końcowa druku FDM';
+                if (heading) heading.textContent = 'Wyślij model do wyceny końcowej.';
+                if (lead) lead.textContent = 'Przekazujemy parametry z kalkulatora razem z Twoim zapytaniem.';
+
+                if (lastQuoteSnapshot && summaryCard && summaryBody) {
+                    summaryCard.classList.remove('hidden');
+                    summaryBody.innerHTML = `
+                        <div><strong>Plik:</strong> ${escapeHtml(lastQuoteSnapshot.fileName)} (${escapeHtml(lastQuoteSnapshot.dimensions)})</div>
+                        <div><strong>Parametry:</strong> ${escapeHtml(lastQuoteSnapshot.material)}, ${escapeHtml(lastQuoteSnapshot.color)}, warstwa ${escapeHtml(lastQuoteSnapshot.layerHeight)}, ${escapeHtml(lastQuoteSnapshot.walls)}, wypełnienie ${escapeHtml(lastQuoteSnapshot.infill)}</div>
+                        <div><strong>Skala / ilość:</strong> ${escapeHtml(lastQuoteSnapshot.scale)} • ${escapeHtml(String(lastQuoteSnapshot.qty))} szt.</div>
+                        <div><strong>Dostawa i płatność prywatna:</strong> ${escapeHtml(lastQuoteSnapshot.shipping)} (${escapeHtml(lastQuoteSnapshot.shippingCost)})${lastQuoteSnapshot.shippingPoint ? ` — ${escapeHtml(lastQuoteSnapshot.shippingPoint)}` : ''} • ${escapeHtml(lastQuoteSnapshot.payment)}</div>
+                        <div><strong>Szacunek:</strong> ${escapeHtml(lastQuoteSnapshot.weight)} • ${escapeHtml(lastQuoteSnapshot.time)} • <strong>${escapeHtml(lastQuoteSnapshot.totalPrice)}</strong></div>
+                    `;
+
+                    if (prefillQuote) {
+                        const subjectInput = document.getElementById('form-subject');
+                        const detailsInput = document.getElementById('form-details');
+                        if (subjectInput) subjectInput.value = `Wycena końcowa: ${lastQuoteSnapshot.fileName} (${lastQuoteSnapshot.qty} szt.)`;
+                        if (detailsInput) {
+                            detailsInput.value =
+                                `Proszę o wycenę końcową wydruku FDM:\n` +
+                                `- Plik: ${lastQuoteSnapshot.fileName} (${lastQuoteSnapshot.dimensions})\n` +
+                                `- Materiał i kolor: ${lastQuoteSnapshot.material}, ${lastQuoteSnapshot.color}\n` +
+                                `- Parametry: warstwa ${lastQuoteSnapshot.layerHeight}, ${lastQuoteSnapshot.walls}, wypełnienie ${lastQuoteSnapshot.infill}, skala ${lastQuoteSnapshot.scale}\n` +
+                                `- Ilość: ${lastQuoteSnapshot.qty} szt.\n` +
+                                `- Dostawa: ${lastQuoteSnapshot.shipping} (${lastQuoteSnapshot.shippingCost})${lastQuoteSnapshot.shippingPoint ? ` — ${lastQuoteSnapshot.shippingPoint}` : ''}\n` +
+                                `- Rozliczenie prywatne: ${lastQuoteSnapshot.payment}\n` +
+                                `- Szacunek z kalkulatora: ${lastQuoteSnapshot.weight}, ${lastQuoteSnapshot.time}, ${lastQuoteSnapshot.totalPrice}`;
+                        }
+                    }
+                }
+            } else {
+                if (badge) badge.innerHTML = '<i data-lucide="shield" class="w-3.5 h-3.5"></i> Poufny kontakt 1-na-1';
+                if (heading) heading.textContent = 'Pomożemy Ci stworzyć cały projekt 3D.';
+                if (lead) lead.textContent = 'Od prostego szkicu na kartce czy pomysłu w głowie po gotowy wydruk FDM. Abyśmy mogli szybko i dokładnie przygotować wycenę, opisz swój projekt jak najdokładniej.';
+                if (summaryCard) summaryCard.classList.add('hidden');
+            }
+
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        }
+
+        function sendQuoteToContact() {
+            recalculate();
+            const slicingAccepted = Boolean(document.getElementById('calc-slicing-accept')?.checked);
+            if (!slicingAccepted) {
+                showToast('Zaznacz akceptację weryfikacji po slicingu');
+                return;
+            }
+            const shipVal = document.getElementById('calc-shipping')?.value;
+            const pointInput = document.getElementById('calc-shipping-point');
+            const pointVal = (pointInput?.value || '').trim();
+            if (shipVal !== 'pickup' && !pointVal) {
+                const statusBox = document.getElementById('quote-direct-status');
+                if (statusBox) {
+                    statusBox.classList.remove('hidden');
+                    statusBox.className = 'mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900 font-medium';
+                    statusBox.textContent = shipVal === 'dhl'
+                        ? 'Podaj adres dostawy DHL — bez tej informacji nie można wysłać zgłoszenia.'
+                        : 'Podaj kod Paczkomatu InPost — bez tej informacji nie można wysłać zgłoszenia.';
+                }
+                pointInput?.focus();
+                showToast('Uzupełnij kod paczkomatu lub adres dostawy');
+                return;
+            }
+            sendDirectQuote();
+        }
+
+        async function sendDirectQuote() {
+            const btn = document.getElementById('send-quote-btn');
+            const statusBox = document.getElementById('quote-direct-status');
+            if (!lastQuoteSnapshot) return;
+
+            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            const ticketCode = `L3D-${randomNum}`;
+            const q = lastQuoteSnapshot;
+
+            if (btn) {
+                btn.disabled = true;
+                btn.classList.add('opacity-70', 'cursor-not-allowed');
+            }
+
+            const detailsText =
+                `Wycena końcowa z kalkulatora FDM:\n` +
+                `- Plik: ${q.fileName} (${q.dimensions})\n` +
+                `- Materiał i kolor: ${q.material}, ${q.color}\n` +
+                `- Parametry: warstwa ${q.layerHeight}, ${q.walls}, wypełnienie ${q.infill}, skala ${q.scale}\n` +
+                `- Ilość: ${q.qty} szt.\n` +
+                `- Dostawa: ${q.shipping} (${q.shippingCost})${q.shippingPoint ? ` — ${q.shippingPoint}` : ''}\n` +
+                `- Rozliczenie prywatne: ${q.payment}\n` +
+                `- Szacunek: ${q.weight}, ${q.time}, ${q.totalPrice}`;
+
+            let sendResult = { ok: false, reason: 'missing_key' };
+            try {
+                sendResult = await sendViaWeb3Forms({
+                    subject: `Wycena końcowa: ${q.fileName} (${q.qty} szt.)`,
+                    name: 'Klient (kalkulator 3D)',
+                    replyEmail: RECIPIENT_EMAIL,
+                    message: detailsText,
+                    ticketCode,
+                    modeLabel: 'Natychmiastowa wycena z kalkulatora'
+                });
+            } catch (err) {
+                sendResult = { ok: false, reason: 'network_error', message: err.message };
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-70', 'cursor-not-allowed');
+                }
+            }
+
+            const tickets = readLocalTickets();
+            tickets.unshift({
+                ticket: ticketCode,
+                createdAt: new Date().toLocaleString('pl-PL'),
+                name: 'Klient (kalkulator 3D)',
+                email: RECIPIENT_EMAIL,
+                subject: `Wycena końcowa: ${q.fileName} (${q.qty} szt.)`,
+                details: detailsText,
+                fileName: currentUploadedName ? `${currentUploadedName} (plik 3D do dosłania mailowo)` : ''
+            });
+            writeLocalTickets(tickets);
+            updateLocalInboxUI();
+
+            if (statusBox) {
+                statusBox.classList.remove('hidden');
+                statusBox.className = 'mt-4 rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-950 flex items-center justify-center gap-2 text-center shadow-sm';
+                if (sendResult.ok) {
+                    statusBox.innerHTML = `<i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i><span>Wysłano (${escapeHtml(ticketCode)}) — plik .STL (lub .OBJ) musisz wysłać samodzielnie na mail mateusz.kaplita08@gmail.com (w odpowiedzi mailowej lub przez WeTransfer / Dysk Google).</span>`;
+                    showToast(`Wysłano wycenę (${ticketCode})`);
+                } else if (sendResult.reason === 'missing_key') {
+                    statusBox.innerHTML = `<i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i><span>Zapisano lokalnie (${escapeHtml(ticketCode)}) — plik .STL (lub .OBJ) musisz wysłać samodzielnie na mail mateusz.kaplita08@gmail.com; uzupełnij WEB3FORMS_ACCESS_KEY.</span>`;
+                    showToast(`Zapisano lokalnie (${ticketCode}) — brak klucza Web3Forms`);
+                } else {
+                    statusBox.innerHTML = `<i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i><span>Błąd wysyłki (${escapeHtml(ticketCode)}) — plik .STL (lub .OBJ) musisz wysłać samodzielnie na mail mateusz.kaplita08@gmail.com.</span>`;
+                    showToast('Błąd wysyłki Web3Forms');
+                }
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            }
+        }
+
+        function switchToDesignMode() {
+            setContactMode('design', false);
+            const subjectInput = document.getElementById('form-subject');
+            const detailsInput = document.getElementById('form-details');
+            if (subjectInput && subjectInput.value.startsWith('Wycena końcowa:')) subjectInput.value = '';
+            if (detailsInput && detailsInput.value.startsWith('Proszę o wycenę końcową wydruku FDM:')) detailsInput.value = '';
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        function switchTab(tabName) {
+            const validTabs = ['kalkulator', 'o-druku', 'materialy', 'kontakt'];
+            if (!validTabs.includes(tabName)) return;
+
+            validTabs.forEach(tab => {
+                const panel = document.getElementById(`tab-${tab}`);
+                if (panel) panel.classList.toggle('hidden', tab !== tabName);
+            });
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isActive = btn.dataset.tab === tabName;
+                btn.classList.toggle('bg-white', isActive);
+                btn.classList.toggle('text-slate-900', isActive);
+                btn.classList.toggle('shadow-sm', isActive);
+                btn.classList.toggle('text-slate-600', !isActive);
+            });
+
+            document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+                const isActive = btn.dataset.tab === tabName;
+                btn.classList.toggle('bg-indigo-50', isActive);
+                btn.classList.toggle('text-indigo-700', isActive);
+                btn.classList.toggle('text-slate-600', !isActive);
+            });
+
+            if (tabName === 'kalkulator') {
+                requestAnimationFrame(() => resize3DViewer());
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        let toastTimeout = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            if (!toast || !msgEl) return;
+
+            msgEl.textContent = message;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+
+        function renderColorSwatches() {
+            const container = document.getElementById('calc-color-swatches');
+            container.innerHTML = FILAMENT_COLORS.map(c => {
+                const active = selectedColor.name === c.name;
+                const bgStyle = c.marble
+                    ? 'background: radial-gradient(circle at 25% 30%, #ffffff 0%, #e5e7eb 45%, #64748b 78%, #cbd5e1 100%);'
+                    : `background-color: ${c.hex};`;
+                return `<button type="button" onclick="selectColor('${c.name}')" title="${c.name}"
+                    class="w-7 h-7 rounded-full border transition-transform ${active ? 'ring-2 ring-offset-2 ring-indigo-600 scale-110' : 'border-slate-300 hover:scale-105'}"
+                    style="${bgStyle}"></button>`;
+            }).join('');
+            document.getElementById('calc-color-label').textContent = selectedColor.name;
+        }
+
+        let marbleTexture = null;
+        function getMarbleTexture() {
+            if (marbleTexture) return marbleTexture;
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < 42; i++) {
+                ctx.beginPath();
+                let x = Math.random() * canvas.width;
+                let y = Math.random() * canvas.height;
+                ctx.moveTo(x, y);
+                for (let s = 0; s < 6; s++) {
+                    x += (Math.random() - 0.5) * 65;
+                    y += (Math.random() - 0.5) * 65;
+                    ctx.lineTo(x, y);
+                }
+                ctx.strokeStyle = i % 3 === 0 ? 'rgba(30, 41, 59, 0.22)' : 'rgba(148, 163, 184, 0.28)';
+                ctx.lineWidth = 1 + Math.random() * 2.5;
+                ctx.stroke();
+            }
+
+            marbleTexture = new THREE.CanvasTexture(canvas);
+            marbleTexture.wrapS = THREE.RepeatWrapping;
+            marbleTexture.wrapT = THREE.RepeatWrapping;
+            marbleTexture.repeat.set(2, 2);
+            return marbleTexture;
+        }
+
+        function applyColorToObject(obj, colorObj) {
+            if (!obj || !colorObj) return;
+            const c = new THREE.Color(colorObj.hex);
+            const tex = colorObj.marble ? getMarbleTexture() : null;
+            obj.traverse(child => {
+                if (!child.isMesh || !child.material) return;
+                child.material.color.copy(colorObj.marble ? new THREE.Color('#ffffff') : c);
+                child.material.map = tex;
+                child.material.needsUpdate = true;
+            });
+        }
+
+        function selectColor(colorName) {
+            const found = FILAMENT_COLORS.find(c => c.name === colorName);
+            if (!found) return;
+            selectedColor = found;
+            renderColorSwatches();
+            update3DColor(found);
+        }
+
+        let scene, camera, renderer, controls, currentMesh;
+
+        function init3DViewer() {
+            const container = document.getElementById('viewer-3d');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf1f5f9);
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 2000);
+            camera.position.set(240, 195, 240);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.08;
+
+            const bedSize = 250;
+            const grid = new THREE.GridHelper(bedSize, 25, 0x64748b, 0xcbd5e1);
+            scene.add(grid);
+
+            const bedGeo = new THREE.PlaneGeometry(bedSize, bedSize);
+            const bedMat = new THREE.MeshBasicMaterial({
+                color: 0x0f172a,
+                transparent: true,
+                opacity: 0.04,
+                side: THREE.DoubleSide
+            });
+            const bedPlane = new THREE.Mesh(bedGeo, bedMat);
+            bedPlane.rotation.x = -Math.PI / 2;
+            bedPlane.position.y = -0.15;
+            scene.add(bedPlane);
+
+            const borderGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(bedSize, 0.4, bedSize));
+            const borderMat = new THREE.LineBasicMaterial({ color: 0x4f46e5 });
+            const bedBorder = new THREE.LineSegments(borderGeo, borderMat);
+            bedBorder.position.y = 0;
+            scene.add(bedBorder);
+
+            scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+            const dir1 = new THREE.DirectionalLight(0xffffff, 0.75);
+            dir1.position.set(120, 180, 100);
+            scene.add(dir1);
+            const dir2 = new THREE.DirectionalLight(0xffffff, 0.35);
+            dir2.position.set(-100, 90, -120);
+            scene.add(dir2);
+
+            loadDemoModel(true);
+            window.addEventListener('resize', resize3DViewer);
+
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        function resize3DViewer() {
+            const container = document.getElementById('viewer-3d');
+            if (!container || container.clientWidth === 0 || container.clientHeight === 0) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function update3DColor(colorOrHex) {
+            if (!currentMesh) return;
+            const colorObj = typeof colorOrHex === 'object'
+                ? colorOrHex
+                : (FILAMENT_COLORS.find(c => c.hex === colorOrHex) || { hex: colorOrHex, marble: false });
+            applyColorToObject(currentMesh, colorObj);
+        }
+
+        function fitObjectOnPlate(obj, labelText) {
+            if (currentMesh) scene.remove(currentMesh);
+            currentMesh = obj;
+
+            obj.scale.set(1, 1, 1);
+            document.getElementById('calc-scale').value = 100;
+            document.getElementById('calc-scale-label').textContent = '100%';
+
+            const box = new THREE.Box3().setFromObject(obj);
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            const center = new THREE.Vector3();
+            box.getCenter(center);
+
+            obj.position.x -= center.x;
+            obj.position.y -= box.min.y;
+            obj.position.z -= center.z;
+            applyColorToObject(obj, selectedColor);
+            scene.add(obj);
+
+            baseSizeMm = { x: size.x, y: size.y, z: size.z };
+
+            const metrics = computeMeshMetrics(obj);
+            baseVolumeCm3 = Math.max(0.5, metrics.volumeCm3);
+            baseSurfaceAreaCm2 = Math.max(1.0, metrics.surfaceAreaCm2);
+
+            recalculate();
+
+            document.getElementById('model-dimensions').textContent =
+                `${size.x.toFixed(1)} × ${size.z.toFixed(1)} × ${size.y.toFixed(1)} mm`;
+            document.getElementById('model-badge').innerHTML =
+                `<span class="w-2 h-2 rounded-full bg-indigo-500"></span>${labelText}`;
+
+            const maxDim = Math.max(size.x, size.y, size.z) || 50;
+            const dist = maxDim * 2.15;
+            camera.position.set(dist, dist * 0.8, dist);
+            controls.target.set(0, size.y / 2, 0);
+            controls.update();
+        }
+
+        function loadDemoModel(silent = false) {
+            const demoGeo = new THREE.TorusKnotGeometry(20, 6.5, 100, 16);
+            const demoMat = new THREE.MeshStandardMaterial({
+                color: new THREE.Color(selectedColor.hex),
+                roughness: 0.48,
+                metalness: 0.1
+            });
+            const demoMesh = new THREE.Mesh(demoGeo, demoMat);
+            currentUploadedName = '';
+            document.getElementById('uploaded-file-name').textContent = 'lub kliknij, aby wybrać z dysku';
+            fitObjectOnPlate(demoMesh, 'Podgląd demonstracyjny');
+            if (!silent) showToast('Wczytano przykładową bryłę 3D');
+        }
+
+        function handleFileUpload(file) {
+            if (!file) return;
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (ext !== 'stl' && ext !== 'obj') {
+                showToast('Obsługiwane są wyłącznie pliki .STL oraz .OBJ');
+                return;
+            }
+
+            currentUploadedName = file.name;
+            document.getElementById('uploaded-file-name').textContent = file.name;
+
+            try {
+                const contactFileInput = document.getElementById('form-file');
+                if (contactFileInput && typeof DataTransfer !== 'undefined') {
+                    const dt = new DataTransfer();
+                    dt.items.add(file);
+                    contactFileInput.files = dt.files;
+                }
+            } catch (err) {}
+
+            const reader = new FileReader();
+            reader.onload = function (event) {
+                try {
+                    const data = event.target.result;
+                    const mat = new THREE.MeshStandardMaterial({
+                        color: new THREE.Color(selectedColor.hex),
+                        roughness: 0.48,
+                        metalness: 0.1
+                    });
+
+                    let object3D;
+                    if (ext === 'stl') {
+                        if (typeof THREE.STLLoader !== 'function') {
+                            throw new Error('Brak STLLoader');
+                        }
+                        const loader = new THREE.STLLoader();
+                        const geometry = loader.parse(data);
+                        geometry.computeVertexNormals();
+                        object3D = new THREE.Mesh(geometry, mat);
+                    } else {
+                        if (typeof THREE.OBJLoader !== 'function') {
+                            throw new Error('Brak OBJLoader');
+                        }
+                        const loader = new THREE.OBJLoader();
+                        const text = typeof data === 'string' ? data : new TextDecoder().decode(data);
+                        object3D = loader.parse(text);
+                        object3D.traverse(child => {
+                            if (child.isMesh) child.material = mat;
+                        });
+                    }
+
+                    fitObjectOnPlate(object3D, file.name);
+                    showToast(`Wczytano model: ${file.name}`);
+                } catch (err) {
+                    console.error(err);
+                    showToast('Nie udało się odczytać pliku 3D');
+                }
+            };
+            reader.onerror = function () {
+                showToast('Błąd odczytu pliku z dysku');
+            };
+
+            if (ext === 'stl') reader.readAsArrayBuffer(file);
+            else reader.readAsText(file);
+        }
+
+        const fileInput = document.getElementById('file-input');
+        const dropzone = document.getElementById('dropzone');
+        if (fileInput) fileInput.addEventListener('change', e => handleFileUpload(e.target.files[0]));
+        if (dropzone) {
+            ['dragenter', 'dragover'].forEach(ev => {
+                dropzone.addEventListener(ev, e => {
+                    e.preventDefault();
+                    dropzone.classList.add('dropzone-active');
+                });
+            });
+            ['dragleave', 'drop'].forEach(ev => {
+                dropzone.addEventListener(ev, e => {
+                    e.preventDefault();
+                    dropzone.classList.remove('dropzone-active');
+                });
+            });
+            dropzone.addEventListener('drop', e => {
+                const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                handleFileUpload(file);
+            });
+        }
+
+        const LOCAL_TICKETS_KEY = 'layer3d_private_tickets_v1';
+
+        function readLocalTickets() {
+            try {
+                const raw = localStorage.getItem(LOCAL_TICKETS_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (err) {
+                return [];
+            }
+        }
+
+        function writeLocalTickets(tickets) {
+            try {
+                localStorage.setItem(LOCAL_TICKETS_KEY, JSON.stringify(tickets));
+            } catch (err) {}
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function updateLocalInboxUI() {
+            const tickets = readLocalTickets();
+            const countEl = document.getElementById('local-inbox-count');
+            const panelEl = document.getElementById('local-inbox-panel');
+            if (countEl) countEl.textContent = String(tickets.length);
+            if (!panelEl) return;
+
+            if (tickets.length === 0) {
+                panelEl.innerHTML = '<p class="text-xs text-slate-400">Brak zapisanych zgłoszeń w tej przeglądarce.</p>';
+                return;
+            }
+
+            panelEl.innerHTML = tickets.map(item => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-mono font-semibold text-indigo-700">${escapeHtml(item.ticket)}</span>
+                        <span class="text-slate-400">${escapeHtml(item.createdAt)}</span>
+                    </div>
+                    <p class="font-semibold text-slate-800">${escapeHtml(item.subject)}</p>
+                    <p class="text-slate-600 whitespace-pre-line">${escapeHtml(item.details)}</p>
+                    <p class="text-[11px] text-slate-500">Od: ${escapeHtml(item.name)} (${escapeHtml(item.email)})${item.fileName ? ` • ${escapeHtml(item.fileName)}` : ''}</p>
+                </div>
+            `).join('');
+        }
+
+        function toggleLocalInbox() {
+            const panelEl = document.getElementById('local-inbox-panel');
+            if (!panelEl) return;
+            panelEl.classList.toggle('hidden');
+            if (!panelEl.classList.contains('hidden')) updateLocalInboxUI();
+        }
+
+        async function submitPrivateForm(e) {
+            e.preventDefault();
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            const ticketCode = `L3D-${randomNum}`;
+
+            const name = document.getElementById('form-name').value.trim();
+            const email = document.getElementById('form-email').value.trim();
+            const subject = document.getElementById('form-subject').value.trim();
+            const details = document.getElementById('form-details').value.trim();
+            const fileInputEl = document.getElementById('form-file');
+            const fileObj = fileInputEl && fileInputEl.files && fileInputEl.files[0] ? fileInputEl.files[0] : null;
+            const fileName = fileObj ? fileObj.name : '';
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-70', 'cursor-not-allowed');
+            }
+
+            const messageWithAttachmentNote = fileName
+                ? `${details}\n\nE-mail zwrotny klienta: ${email}\n[Załącznik wybrany przez klienta: ${fileName}]`
+                : `${details}\n\nE-mail zwrotny klienta: ${email}`;
+
+            let sendResult = { ok: false, reason: 'missing_key', attachmentSent: false };
+            try {
+                sendResult = await sendViaWeb3Forms({
+                    subject,
+                    name,
+                    replyEmail: email,
+                    message: messageWithAttachmentNote,
+                    ticketCode,
+                    modeLabel: contactMode === 'quote' ? 'Wycena końcowa modelu' : 'Projekt 3D od zera',
+                    attachmentFile: fileObj
+                });
+
+                // Jeśli wysyłka z załącznikiem zawiodła (np. Web3Forms odrzuca FormData/rozszerzenie), spróbuj wysłać JSON bez załącznika
+                if (!sendResult.ok && fileObj && sendResult.reason !== 'missing_key') {
+                    const retryJson = await postWeb3FormsJson({
+                        subject,
+                        name,
+                        replyEmail: email,
+                        message: `${messageWithAttachmentNote}\n\n[Ponowiono bez załącznika po błędzie: ${sendResult.message || sendResult.reason}]`,
+                        ticketCode,
+                        modeLabel: contactMode === 'quote' ? 'Wycena końcowa modelu' : 'Projekt 3D od zera'
+                    });
+                    if (retryJson.ok) {
+                        sendResult = { ok: true, attachmentSent: false, reason: 'attachment_rejected' };
+                    }
+                }
+            } catch (err) {
+                sendResult = { ok: false, reason: 'network_error', message: err && err.message ? err.message : 'Błąd sieci / CORS', attachmentSent: false };
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+                }
+            }
+
+            const tickets = readLocalTickets();
+            tickets.unshift({
+                ticket: ticketCode,
+                createdAt: new Date().toLocaleString('pl-PL'),
+                name,
+                email,
+                subject,
+                details,
+                fileName: fileName
+                    ? (sendResult.attachmentSent ? `${fileName} (wysłano w załączniku)` : `${fileName} (nie dołączono w darmowym Web3Forms)`)
+                    : ''
+            });
+            writeLocalTickets(tickets);
+            updateLocalInboxUI();
+
+            document.getElementById('ticket-number').textContent = ticketCode;
+            const descEl = document.getElementById('form-success-desc');
+            if (descEl) {
+                const stlNote = ` Pamiętaj, że plik .STL (lub .OBJ) należy wysłać samodzielnie na ${RECIPIENT_EMAIL} — np. w odpowiedzi mailowej lub przez WeTransfer/Dysk Google.`;
+                if (sendResult.ok && sendResult.attachmentSent) {
+                    descEl.textContent = `Dziękujemy! Wiadomość została wysłana przez Web3Forms na ${RECIPIENT_EMAIL}.${stlNote}`;
+                } else if (sendResult.ok && fileName) {
+                    descEl.textContent = `Wiadomość została wysłana na ${RECIPIENT_EMAIL}, ale załącznik "${fileName}" nie został dołączony.${stlNote}`;
+                } else if (sendResult.ok) {
+                    descEl.textContent = `Dziękujemy! Wiadomość została wysłana przez Web3Forms na ${RECIPIENT_EMAIL}.${stlNote}`;
+                } else if (sendResult.reason === 'missing_key') {
+                    descEl.textContent = `Zapisano lokalnie (brak WEB3FORMS_ACCESS_KEY). Wklej klucz z web3forms.com w kodzie, aby wysyłać na ${RECIPIENT_EMAIL}.${stlNote}`;
+                } else {
+                    const protocolHint = window.location.protocol === 'file:' ? ' (otwórz stronę przez http/https lub Live Server, nie bezpośrednio z pliku)' : '';
+                    descEl.textContent = `Zapisano lokalnie, ale Web3Forms zwrócił błąd: ${sendResult.message || 'spróbuj ponownie'}${protocolHint}.${stlNote}`;
+                }
+            }
+
+            document.getElementById('private-contact-form').classList.add('hidden');
+            document.getElementById('form-success').classList.remove('hidden');
+
+            showToast(sendResult.ok ? `Wysłano zgłoszenie (${ticketCode})` : `Zapisano lokalnie (${ticketCode})`);
+        }
+
+        function resetPrivateForm() {
+            document.getElementById('private-contact-form').reset();
+            document.getElementById('form-success').classList.add('hidden');
+            document.getElementById('private-contact-form').classList.remove('hidden');
+        }
+
+        function copyEmail() {
+            const emailText = document.getElementById('contact-email').textContent;
+            const temp = document.createElement('textarea');
+            temp.value = emailText;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast(`Skopiowano adres ${emailText}`);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderColorSwatches();
+            onShippingChange();
+            setContactMode('design', false);
+            init3DViewer();
+            updateLocalInboxUI();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
